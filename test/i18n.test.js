@@ -86,13 +86,42 @@ test('every data-i18n key used in index.html exists', () => {
   }
 });
 
-test('every on-screen example parses to something with content', () => {
-  const P = require('../js/parser.js');
-  for (const lang of I.LANGS) {
-    for (const ex of I.strings[lang].examples) {
-      const r = P.route(ex, { today: '2026-03-12' });
-      assert.equal(r.kind, 'reminders', ex);
-      assert.ok(r.items.every((i) => i.date || i.repeat || i.partial || i.amount), `${lang}: ${ex}`);
+test('Hindi and Marathi are 100% Devanagari: no Latin letters, no ASCII digits', () => {
+  const technical = new Set(['speechLang', 'nativeDigits', 'langName']); // codes, not shown text
+  for (const lang of ['hi', 'mr']) {
+    for (const [k, v] of leaves(I.strings[lang])) {
+      if (technical.has(k)) continue;
+      const shown = String(v).replace(/\{\w+\}/g, ''); // {placeholders} are never shown
+      assert.doesNotMatch(shown, /[A-Za-z0-9]/, `${lang}.${k} = "${v}"`);
     }
   }
+});
+
+test('no "Try saying" example sentences in any language; the globe has a label in each', () => {
+  for (const lang of I.LANGS) {
+    assert.equal(I.strings[lang].examples, undefined, lang);
+    assert.equal(I.strings[lang].ui.examplesTitle, undefined, lang);
+  }
+  assert.equal(I.strings.hi.ui.changeLanguage, 'भाषा बदलें');
+  assert.equal(I.strings.mr.ui.changeLanguage, 'भाषा बदला');
+  assert.equal(I.strings.en.ui.changeLanguage, 'Change language');
+});
+
+test('Devanagari numeral conversion', () => {
+  assert.equal(I.digits('10 दिसंबर, 2026', 'hi'), '१० दिसंबर, २०२६');
+  assert.equal(I.digits('0123456789', 'mr'), '०१२३४५६७८९');
+  assert.equal(I.digits('10 December', 'en'), '10 December', 'English keeps ASCII digits');
+  assert.equal(I.money(2000, 'hi'), '₹२,०००');
+  assert.equal(I.money(150000, 'mr'), '₹१,५०,०००');
+  assert.equal(I.money(2000, 'en'), '₹2,000');
+});
+
+test('the page has no examples section, and the start screen shows the Yaad logo', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.doesNotMatch(html, /data-example|class="examples"|examplesTitle/);
+  const langScreen = html.slice(html.indexOf('id="lang-screen"'), html.indexOf('</section>', html.indexOf('id="lang-screen"')));
+  assert.match(langScreen, /data-logo=/, 'logo on the starting page');
+  assert.match(html, /id="btn-lang"[\s\S]*?data-i18n="ui.changeLanguage"/, 'label next to the globe');
+  const icons = require('../js/icons.js');
+  assert.match(icons.logo(48), /class="logo-disc"/);
 });

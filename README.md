@@ -1,7 +1,10 @@
+A voice-first, AI-based task manager.
+
 # याद · Yaad
 
-**A voice-first reminder app for people who cannot read or write.**
-Speak a reminder in Hindi, Marathi or English, hear it read back, say *haan* (or tap a big green ✓), and it is saved.
+**A reminder book you never have to read.** Tap **Speak up** and say what needs doing.
+
+Yaad is built so it can be used **without reading**. There are no menus, no words on buttons and no typing. You press one button, say what you need to remember in Hindi, Marathi or English, hear it read back, and confirm with the green tick button. That serves people who cannot read, and anyone whose hands and eyes are busy: cooking, driving, holding a child, standing at a shop counter.
 
 Built for the Scaler × Wispr Flow **"India Runs on Voice"** hackathon, Round 2, theme *Everyday access for all*.
 
@@ -9,67 +12,14 @@ Built for the Scaler × Wispr Flow **"India Runs on Voice"** hackathon, Round 2,
 
 ## The problem
 
-Millions of adults in India cannot read or write. They cannot keep a list, yet they have a lot to remember, and every slip costs money:
+Everything that keeps a household solvent has a date on it:
 
-- the **loan instalment** date (a missed kisht means a penalty, or worse)
-- the **time to take a tablet**
+- the **loan instalment** (*kisht*): miss it and there is a penalty, or worse
+- the **electricity bill**, before the connection is cut
 - the **school fee** deadline
-- the **electricity bill** before the connection is cut
+- the **time to take a tablet**, every day
 
-Today all of it lives in the person's head, or in a family member's head. Phone reminder apps assume you can read the screen and type. For this user, voice is not a faster input. **It is the only input, and the output has to be spoken too.**
-
-## What Yaad does
-
-```
-press mic → speak → a question? ─── yes → ANSWER IT ALOUD (nothing is saved)
-                       │
-                       no → parse one or more reminders → SPEAK THEM BACK and show them
-                              → "haan" / ✓ → save, and say "याद रख लिया" (Yaad rakh liya)
-                              → "nahin" / ✗ → say "ठीक है, फिर से बोलिए" and listen again
-```
-
-**Nothing is ever saved without a spoken or tapped confirmation.**
-
-**No step of the main loop needs reading.** Everything is spoken. The confirm buttons are a big green **✓** and a big red **✗** with no words on them, and the list buttons are **🔊** (hear it), **✓** (done) and **🗑** (delete). Each has an `aria-label` for screen readers. The language is chosen by voice too: on first launch Yaad *asks* in Hindi, Marathi and English and listens for the answer.
-
-The read-back is the whole point. On rural, dialectal Hindi, speech recognition gets roughly one word in four wrong. If "das tareekh" (the 10th) is heard as "dus" or "do", the person needs to catch it by ear before it is stored. So Yaad always says the resolved date out loud, as a weekday and date ("कल, 1 दिसंबर, मंगलवार"), not just the words it heard.
-
-### Partial progress: something other assistants don't do
-
-> "aadha bhar diya, baaki agle hafte" (I paid half, the rest next week)
-
-Yaad marks the most recent open item as **partial**, records what was done (for example ₹1000 of ₹2000), keeps it open, and moves the remainder to the new date. Alexa, Siri and Google Assistant can only add a reminder or tick it off. Real life with money is rarely all-or-nothing.
-
-### Several reminders in one breath: also something other assistants don't do
-
-> "Kal bijli ka bill bharna hai, aur agle mangalwar bank jaana hai, phir das tareekh ko school ki fees."
-
-That is **three reminders with three different dates**. Alexa, Siri and Google Assistant take one item per utterance. Yaad splits on *aur, phir, uske baad, and, then* (and Marathi *ani*), parses each part on its own, and reads them back as a numbered list with **one** question:
-
-> "तीन चीज़ें. एक, bijli ka bill bharna, कल. दो, bank jaana, मंगलवार, 17 मार्च. तीन, school ki fees, शुक्रवार, 10 अप्रैल. सही है?"
-
-✓ saves all three ("तीनों याद रख लिए"). ✗ discards all of them. It only splits where *both* sides carry content (a date, a verb or a category), so "do hazar aur paanch sau rupaye" stays one amount of ₹2500. A comma splits only between two clauses that each have a verb or a date, so "bijli ka bill, do hazar rupaye" stays one reminder.
-
-### Asking what is pending
-
-A question is answered aloud from the list and is **never** saved as a reminder. It never opens the confirm card either.
-
-| Ask | Yaad answers (Hindi voice) |
-|---|---|
-| `aaj kya hai` · `aaj ke kya reminders hain` · `aaj kya karna hai` | "आज दो चीज़ें हैं. एक, bijli ka bill. दो, sugar ki goli." or "आज कुछ नहीं है." |
-| `kal kya hai` · `kal kya karna hai` | the same for tomorrow |
-| `kya baaki hai` · `kya pending hai` · `kya reh gaya` | "तीन चीज़ें बाकी हैं. एक, …, दो, …, तीन, …" |
-| `aadha kya hai` · `kaun sa aadha hai` | "एक चीज़ आधी हुई है: school ki fees, aadha bhar diya, baaki agle hafte." |
-| `sab kuch batao` · `mere reminders batao` | everything open, numbered |
-
-Items are numbered out loud (*ek, do, teen, chaar, paanch*). After five it says "और 3 और हैं" (*aur 3 aur*) instead of reading everything.
-
-### Hindi, Marathi, English, chosen without reading
-
-- **First run:** before anything else, Yaad speaks "हिंदी के लिए, कहिए हिंदी", "मराठीसाठी, म्हणा मराठी", "For English, say English", each in its own voice, then listens. It understands *hindi/हिंदी*, *marathi/मराठी*, *english/इंग्लिश/angrezi*, saves the choice and confirms aloud. If nothing matches after two tries it carries on in Hindi, so the user never gets stuck. Three big tap targets (हिंदी · मराठी · English) are the fallback.
-- **Later:** the 🌐 button replays the spoken menu, and saying "भाषा बदलो", "भाषा बदला" or "change language" does the same.
-- **Safety net:** if Hindi is set but the speech has two or more distinct Marathi marker words (*aahe, udya, sakali, ani…*), or the reverse, Yaad asks "क्या आप मराठी बोलना चाहते हैं?" and offers ✓ / ✗. A single shared word never triggers it.
-- Recognition and speech both switch to `hi-IN`, `mr-IN` or `en-IN`. Every word the app shows or says lives in `js/i18n.js`, and a test checks that all three languages have exactly the same keys.
+Miss one and it costs money. Reminder apps assume you can read the screen and type. For many people the list lives in their head, or in a family member's head, and that is where things slip. Yaad keeps the list for them, and it talks.
 
 ---
 
@@ -81,8 +31,8 @@ Items are numbered out loud (*ek, do, teen, chaar, paanch*). After five it says 
 docker compose up
 ```
 
-Open <http://localhost:3000>. The header shows **"rules only (AI key not set)"**: the app is fully working on its rule engine.
-If port 3000 is busy, run `YAAD_PORT=3001 docker compose up` and open port 3001.
+Open <http://localhost:3000>. With no key the app quietly runs on its rule engine; nothing about a key is ever shown on screen. `GET /api/status` returns only `{ "aiEnabled": true | false }`.
+If port 3000 is busy: `YAAD_PORT=3001 docker compose up`.
 
 Without Docker (Node 18+):
 
@@ -92,139 +42,191 @@ npm start        # http://localhost:3000
 npm test         # node --test test/*.test.js
 ```
 
-Optional AI fallback: copy `.env.example` to `.env` and set `GEMINI_API_KEY`, or run `GEMINI_API_KEY=... docker compose up`.
+Optional Gemini: a `.env` file is already in the project with an empty key (it is git-ignored and never copied into the Docker image).
 
-> **Browser:** voice input uses the Web Speech API, so use **Chrome or Edge** (desktop or Android). Microphone access needs `localhost` or HTTPS. In other browsers, use the typing box at the bottom; read-back still works wherever `speechSynthesis` exists. Speech recognition in Chrome is processed by the browser vendor's servers, so it needs internet.
+Open .env and paste your key after GEMINI_API_KEY=.
 
-**No mic? Tap any of the four example sentences on screen.** They run through exactly the same read-back → confirm flow.
+Then restart (`docker compose up -d` or `npm start`). Leave it empty to run on rules only.
 
----
-
-## Sentences to try
-
-Assume today is **Thursday 12 March 2026** (the same fixed date the tests use).
-
-| Say this | Yaad understands |
-|---|---|
-| `das tareekh ko bijli ka bill, do hazar rupaye` | 💡 Bill · **Fri 10 Apr** (10th already passed this month) · ₹2000 |
-| `15 tareekh ko kisht` | 🏦 Loan · **Sun 15 Mar** |
-| `har subah aath baje sugar ki goli` | 💊 Medicine · **08:00** · every day · *no date* |
-| `agle mangalwar shaam paanch baje panchayat baithak` | 👥 Meeting · **Tue 17 Mar · 17:00** |
-| `parso gas cylinder` | 💡 Bill · **Sat 14 Mar** |
-| `kal doctor ke paas` | 🩺 Appointment · **Fri 13 Mar** |
-| `agle hafte school fees` | 🎒 School fee · **Thu 19 Mar** |
-| `mahine ke end tak kisht bharni hai` | 🏦 Loan · **Tue 31 Mar** |
-| `har mahine 5 tareekh ko emi 1200 rupaye` | 🏦 Loan · **Sun 5 Apr** · monthly · ₹1200 |
-| `दस तारीख को बिजली का बिल दो हज़ार रुपये` | Devanagari works too: 💡 Bill · Fri 10 Apr · ₹2000 |
-| `pay electricity bill on 15th at 5 pm` | English works: 💡 Bill · Sun 15 Mar · 17:00 |
-| `bijli ka bill bharna hai` | 💡 Bill · **no date said**. Yaad says so instead of guessing. |
-| `aadha bhar diya, baaki agle hafte` | ◐ updates the latest open item: half done, rest moved to Thu 19 Mar |
-| `1000 rupaye bhar diye, baaki 25 tareekh ko` | ◐ ₹1000 done, the rest moved to Wed 25 Mar |
-
-| `Kal bijli ka bill bharna hai, aur agle mangalwar bank jaana hai, phir das tareekh ko school ki fees` | 🗂 **three** reminders: Fri 13 Mar · Tue 17 Mar · Fri 10 Apr, one ✓ for all |
-| `aaj kya hai` · `kya baaki hai` | a spoken answer, nothing saved |
-| `udya sakali aath vajta goli` (Marathi) | 💊 Medicine · **Fri 13 Mar · 08:00** |
-| `pudhchya athavdyat hapta` (Marathi) | 🏦 Loan · **Thu 19 Mar** |
-| `10 tarkhela light bill, don hajar rupaye` (Marathi) | 💡 Bill · **Fri 10 Apr** · ₹2000 |
-
-Then answer **haan** / **ji** / **theek hai** / **हाँ** / **हो** / **yes** (or tap ✓) to save, or **nahin** / **galat** / **नहीं** / **नाही** / **no** (or tap ✗) to try again.
-
-On the list, each reminder has big **🔊** (hear it), **✓** (done) and **🗑** (delete, tap twice) buttons, with no words on them. Overdue items turn red. **🔊 📅** reads out what is due today. A repeating reminder that is marked done rolls forward to its next date.
+> **Browser:** voice input uses the Web Speech API: Chrome or Edge, desktop or Android. The microphone needs `localhost` or HTTPS, and Chrome's recogniser needs internet. If speech is unavailable, or fails twice, a typing box appears with a line saying why. Otherwise there is none. No mic? The typing box appears and runs through the same flow.
 
 ---
 
-## Architecture
+## Try these
+
+Assume today is **Thursday 12 March 2026** (the date the tests use).
+
+| Language | Say | Yaad does |
+|---|---|---|
+| Hindi | `das tareekh ko bijli ka bill, do hazar rupaye` | Bill · Fri 10 Apr (the 10th has passed) · ₹2000 → tick |
+| Hindi | `Aaj bijli ka bill bharna hai, phir bank jaana hai, aur sham ko dawai leni hai` | **three** reminders, all today, one tick for all |
+| Hindi | `Kal bijli ka bill bharna hai, aur agle mangalwar bank jaana hai, phir das tareekh ko school ki fees` | three reminders: Fri 13 Mar · Tue 17 Mar · Fri 10 Apr |
+| Hindi | `kal kitne kaam hain` | "कल … काम हैं. एक, … कुल … काम बाकी हैं." Nothing saved. |
+| Hindi | `bijli ka bill ho gaya` | finds that reminder by its words, marks it done, "हो गया." |
+| Hindi | `tees pratishat ho gaya, baaki das tareekh ko` | 30% done (₹600 of ₹2000), the rest moved to Fri 10 Apr |
+| Hindi | `har subah aath baje sugar ki goli` | Medicine · 08:00 · every day · *no date said* |
+| Marathi | `udya kiti kaam aahet` | counts tomorrow's tasks aloud. Nothing saved. |
+| Marathi | `udya sakali aath vajta goli, ani parva banket jaycha aahe` | two reminders: Fri 13 Mar 08:00 · Sat 14 Mar |
+| Marathi | `daha tarkhela light bill, don hajar rupaye` | Bill · Fri 10 Apr · ₹2000 |
+| Marathi | `ardha bharla, baaki pudhchya athavdyat` | half done, the rest moved to Thu 19 Mar |
+| English | `pay the gas bill tomorrow and go to the bank next tuesday` | two reminders: Fri 13 Mar · Tue 17 Mar |
+| English | `what is left` | lists everything still open. Nothing saved. |
+| any | `bijli ka bill bharna hai` | Bill · **no date said**. Yaad says so instead of guessing. |
+
+Answer **haan / ji / हाँ / हो / yes**, or tap the green **tick**, to save. Answer **nahin / नहीं / नाही / no**, or tap the **cross**, to discard and say it again.
+
+---
+
+## One button, many intents
+
+Every sentence goes through intent detection **before** anything else happens:
+
+| Intent | Examples | What happens |
+|---|---|---|
+| **add** (default) | anything else | read back → tick / cross |
+| **plan** | several reminders in one breath | numbered read-back → one tick / cross for all |
+| **count** | `kitne kaam baaki hain`, `aaj kitne hain`, `udya kiti kaam aahet` | "आज तीन काम हैं. एक, … कुल पाँच काम बाकी हैं." It gives both: that day, and the total still open. |
+| **list** | `aaj kya hai`, `kal kya hai`, `kya baaki hai`, `sab batao` | the items, numbered aloud (*ek, do, teen…*). After five: "और ३ और हैं". |
+| **done** | `ho gaya`, `kar liya`, `hata do`, `jhaala`, `zaala` | the item is matched by its words and marked done: "हो गया." If two match, Yaad reads both and asks which. |
+| **partial** | `tees pratishat ho gaya, baaki das tareekh ko`, `aadha ho gaya` | progress recorded, item kept open, remainder moved |
+| **progress** | `change progress to 60`, `set homework progress to 45`, `प्रगति ६० कर दो` | sets that task's progress bar; nothing new is created |
+| **postpone** | `kal pe daal do`, `aage badha do`, `udya var dhakal`, `push it to next week`, `not today` | the item is MOVED at once and the new date spoken: "बिजली का बिल कल पर डाल दिया." |
+| **language** | `bhasha badlo`, `bhasha badla`, `change language` | the spoken language menu |
+
+**Questions match any phrasing.** A query is a *question* word (kitne, kiti, kya, kay, what, batao, sanga, list…) plus an optional *scope* word, in any order:
+- today: aaj, aajche, today
+- tomorrow: kal, udya, tomorrow
+- pending: baaki, pending, uralele, shillak, reh gaya
+- partial: aadha, ardha, half
+- all: sab, sagle, saglya, all
+
+With no scope it means today. Devanagari and Latin spellings count as the same word, so "उद्या किती काम आहेत" and "kaam kitne hain kal" both work.
+
+**A question, a count, a "done" or a language change can never create a reminder.** They carry no items at all, and if Gemini ever classifies a question as "add", the rules overrule it.
+
+## Several reminders in one breath
+
+> "Kal bijli ka bill bharna hai, aur agle mangalwar bank jaana hai, phir das tareekh ko school ki fees."
+
+That is **three reminders with three different dates**. Alexa, Siri and Google Assistant take one item per utterance. Yaad reads them back as a numbered list with a single question:
+
+> "तीन चीज़ें. एक, bijli ka bill bharna, कल. दो, bank jaana, मंगलवार, १७ मार्च. तीन, school ki fees, शुक्रवार, १० अप्रैल. सही है?"
+
+The tick saves all three ("तीनों याद रख लिए"), the cross discards all, and each card also has its **own** tick and cross to keep or drop just that task. "Tomorrow, call Rahul, pay my electricity bill, and complete 30% of my assignment" gives three cards, all for tomorrow.
+- **Who splits:** with a Gemini key, Gemini splits the sentence, so even "kal bijli ka bill parso doctor ke paas" with no connector becomes two items. Without a key the rules split on *aur, phir, uske baad, and, then, ani, nantar*, and on commas between two clauses that each have content.
+- **What stays together:** a number phrase such as "do hazar aur paanch sau" is never split.
+- **Planning a day:** in "*Aaj* bijli ka bill bharna hai, phir bank jaana hai…", parts without their own date take the date spoken earlier in the same breath, never one spoken after.
+
+## Postpone: move it, don't just tick or delete it
+
+Other apps can only tick a task off or delete it. Real life often needs a third option: *not today*. Say it in any of the three languages ("kal pe daal do", "abhi nahi, kal", "udya var dhakal", "pudhe dhakal", "move it to tomorrow", "not today"), or tap the small arrow on any reminder card.
+
+- **The new date:** a date in the sentence wins ("agle mangalwar kar do" → next Tuesday). *kal / udya / tomorrow* is +1 day, *do din baad* is +2, *agle hafte / pudhchya athavdyat* is +7. With no date it moves **one day from the item's current due date**, not from today.
+- **Which item:** the one whose words were named ("bijli ka bill kal pe daal do"). If nothing is named, the open item due soonest. If two match equally, Yaad reads both and asks which.
+- **No confirm card:** a postpone changes an existing item, so it is applied at once and spoken back. It never creates a reminder.
+- **Counted:** each move adds to `postponeCount`. From the third move, listing the item says "यह तीन बार आगे बढ़ा चुके हैं".
+- **Not a postpone:** "kal doctor ko call kar do" names something new, so it stays a new reminder. "bijli ka bill kal kar do" counts as a postpone only if that item already exists.
+
+## Partial progress
+
+> "aadha bhar diya, baaki agle hafte" · "tees pratishat ho gaya, baaki das tareekh ko"
+
+Real life with money is rarely all-or-nothing. Yaad finds the item (by its words, otherwise the most recent open one), records the fraction, percentage or amount (30% of ₹2000 is ₹600), keeps it open and moves the remainder to the new date. Other assistants can only add a reminder or tick it off.
+
+## Catching mistakes before they are saved
+
+- **The read-back is the whole point.** On rural, dialectal Hindi, speech recognition gets roughly one word in four wrong. Yaad says the *resolved* date aloud ("कल, १३ मार्च, शुक्रवार"), not just the words it heard, so a mis-heard day is caught by ear.
+- **The raw transcript is always shown** under the mic in small text, so a mis-hearing is visible, not silent.
+- **Best of three:** the recogniser returns up to 3 alternatives. If the first parses to nothing useful but another does, that one is used.
+- **Not sure? Ask again.** Under 3 characters, or recogniser confidence below 0.5, Yaad says "ठीक से सुनाई नहीं दिया, फिर से बोलिए" and reopens the mic.
+- **Correct by voice** while the card is open, and Yaad reads the whole record again:
+  - `naam galat hai, paani ka bill` replaces the name
+  - `tareekh galat hai, parso` replaces the date
+  - `das tareekh nahi, barah tareekh` replaces the date
+  - `samay galat hai, shaam chhe baje` replaces the time
+  - `doosra galat hai` / `dusra chukla` picks item 2 of several, then corrects that one
+- **Correct by touch:** every field on the card (name, date, time, category) opens a small editor when tapped: a text box, the phone's own date and time pickers, a category list. The small pencil between the tick and the cross opens all fields at once.
+- **Debuggable:** every parse is logged to the browser console and the server log with the transcript, which engine answered, and the final fields.
+
+## Why words on buttons fail the premise
+
+A button that says "हाँ · Haan" still has to be *read*. So Yaad has no words on any button:
+- **Confirm card:** a big sage-green **tick**, a **cross** in muted brick red, and a small **pencil** between them.
+- **Each reminder:** a **speaker** (hear it), an **arrow** (move to the next day), a **tick** (done) and a **bin** (delete, tap twice).
+- **Header:** a **globe** for language.
+- **Icons, not emoji:** every icon is a 24px inline SVG stroke icon drawn in `js/icons.js` (no icon library, no CDN, works offline). It inherits its colour from CSS, and every icon button has an `aria-label`.
+
+Every button has an `aria-label` for screen readers. Everything the app *says* is also *shown*, and everything shown is also said, for a noisy room or a quiet one.
+
+**The language is chosen by voice, not from a menu.** On first launch Yaad speaks "हिंदी के लिए, कहिए हिंदी · मराठीसाठी, म्हणा मराठी · For English, say English". The mic is already open while it speaks, so saying "मराठी" one second in switches at once. The screen shows only हिंदी · मराठी · English, each in its own script, as a fallback.
+
+Once Hindi or Marathi is chosen, the interface is entirely in Devanagari, numerals included (*१० दिसंबर*, *₹२,०००*). There are no written example sentences to read; the globe button is labelled "भाषा बदलें / भाषा बदला / Change language" in the chosen language, and the first screen shows only the Yaad logo and the three language names. The typing box is hidden unless speech cannot work.
+
+---
+
+## Deploy (Render or Vercel)
+
+- **Render:** a Node web service. Build `npm install`, start `npm start`. Render sets `PORT`.
+- **Vercel:** `vercel.json` runs `server.js` as a Node function and bundles `index.html`, `css/`, `js/` and `lib/`.
+- **The key:** add `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) as an environment variable in the dashboard. `.env` is never committed, so the deployed app does not see your local key. Without it, the deployed app runs on rules only.
+
+## Architecture: rules own the dates
 
 ```
-┌──────────────────────────── browser ─────────────────────────────┐
-│ index.html + css/styles.css   dark, high contrast, 150px mic      │
-│                                                                   │
-│ js/voice.js   Web Speech API in · speechSynthesis out (hi/mr/en)  │
-│               push-to-talk: one utterance per press               │
-│ js/app.js     listen → parse → read back → haan/nahin → save      │
-│ js/store.js   localStorage (no account, no database)              │
-│ js/parser.js  rule engine (also used offline if server is down)   │
-└──────────────────────────────┬────────────────────────────────────┘
-                               │ POST /api/parse { text, today }
-┌──────────────────────────────▼──────────── server.js (Express) ──┐
-│ 1. js/parser.js rules        → always produce an answer           │
-│ 2. only if date === null AND GEMINI_API_KEY is set:               │
-│       ask gemini-2.5-flash for date/time/category only,           │
-│       told "if no date was spoken return null, never guess"       │
-│ 3. any AI error/timeout → rule result, "source" says so           │
-│ GET /api/status → { aiEnabled, mode }                             │
-└───────────────────────────────────────────────────────────────────┘
+ browser                                               server (Express)
+ ───────                                               ────────────────
+ (mic) one button
+   │ Web Speech API (hi-IN / mr-IN / en-IN), 3 alternatives
+   │ low confidence → "phir se boliye"
+   ▼
+ transcript ── POST /api/parse {text, today, lang} ──▶ lib/pipeline.js
+                                                        │
+                       GEMINI_API_KEY set? ──yes──▶ ONE Gemini call (8 s timeout)
+                                                    → { intent, scope, items[ {text, dateHint, timeHint, category, percentDone} ] }
+                                                    Gemini owns: intent, splitting, varied phrasing
+                                                        │
+                                                        ▼
+                                                    js/parser.js rules resolve date + time on EVERY item
+                                                    and always win. dateHint is used only if its words
+                                                    were actually spoken. Ungrounded items are dropped.
+                       no key / error / timeout ───▶ js/parser.js rules do everything
+                                                        │
+ ◀──────────── { kind, scope, items, engine, source } ─┘
+   │
+   ├─ count / list → answered aloud (js/readback.js + js/i18n.js), nothing saved
+   ├─ done         → item matched by its words, marked done
+   └─ add / plan / partial → read back → tick / pencil / cross → js/store.js (localStorage)
 ```
+
+**Why rules own the dates:**
+1. **A wrong date costs money.** A model asked "when is it due?" will produce a plausible date when none was spoken. Gemini is never asked for a calendar date: it copies the spoken date words into `dateHint`, and the deterministic rules turn those words into a day. A rule-resolved date always wins.
+2. **No date is better than an invented one.** If nothing date-like was said, the date is `null`, and the read-back says "तारीख नहीं बताई".
+3. **Deterministic means testable.** Every rule ("das tareekh", "agle mangalwar", "udya", "mahine ke end tak"…) is tested against a fixed date.
+4. **It works with no key, offline and free.** If the server is unreachable, the same `parser.js` runs in the browser.
 
 | File | Role |
 |---|---|
-| `js/parser.js` | Deterministic regex rule engine (Hindi, Marathi, English words). Query detection, splitting several reminders, language matching and marker detection. UMD: runs in the browser (`window.YaadParser`) and Node (`module.exports`). |
-| `js/i18n.js` | Every UI string and spoken phrase, keyed `hi` / `mr` / `en`. No text is hard-coded anywhere else. |
-| `js/readback.js` | Builds the spoken sentences (read-backs, numbered lists, query answers) from `i18n.js` and the parser's dates. |
-| `js/voice.js` | Recognition and synthesis in `hi-IN` / `mr-IN` / `en-IN`. Push-to-talk only. Falls back to a Hindi voice for Marathi if the device has none. |
-| `js/store.js` | localStorage persistence, partial-progress bookkeeping. |
-| `js/app.js` | The confirm loop, the spoken language menu and the UI. |
-| `server.js` | Static files, `GET /api/status`, `POST /api/parse` (returns `{kind: "query"}` or `{kind: "reminders", items: [...]}`). Serves only `/`, `/css`, `/js`, never the project root. |
-| `test/parser.test.js` | Every date rule against a fixed "today", plus categories, times, repeats, amounts, partial progress. |
-| `test/query.test.js` | Each query intent, that a query never creates an item, and the spoken answers. |
-| `test/multi.test.js` | Three reminders → three dates, connectors, what must *not* split ("do hazar rupaye"). |
-| `test/language.test.js` | Marathi dates, Hindi still working, the spoken language selector, the marker safety net. |
-| `test/i18n.test.js` | No missing keys or placeholders in any language. |
-| `test/server.test.js` | The no-key submission gate: status, parse, queries, no file leaks. |
-
-**The API key stays on the server.** It is read from the environment in `server.js`, used only in the server-to-Gemini request, and never returned in any response. The browser only ever talks to `/api/*`.
-
-**Why the browser sends `today`:** containers usually run in UTC, but "kal" means *the user's* tomorrow. The browser sends its local date and the server resolves against that.
-
----
-
-## Why rules own the dates
-
-1. **A wrong date costs money.** A language model asked "when is the bill due?" will happily produce a plausible date when none was spoken. For this user a confident wrong date is worse than no date. The rule engine returns `null` when no date was said, and the read-back says "तारीख नहीं बताई" (no date given).
-2. **Deterministic means testable.** Every rule ("das tareekh", "agle mangalwar", "mahine ke end tak"…) has a test against a fixed date. You can't write that guarantee for a model.
-3. **Works offline, free, instantly.** No key, no quota, no latency, no data leaving the device for parsing. If the server is unreachable, the same `parser.js` runs in the browser.
-4. **AI only fills gaps.** Gemini is asked only when the rules found *no* date, only for date/time/category, and is told not to invent. Its answer is still read back and still needs a "haan".
-
-### What the rules understand
-
-- **Dates:** `N tareekh` (digits or Hindi words *ek…tees*), `10th`, `15 december`, `aaj`, `kal`, `parso`, `somvar…ravivar/itwar` (with or without `agle`), `agle hafte`, `agle mahine`, `mahine ke end tak`, `3 din baad`, English equivalents. A day of the month that has already passed rolls to next month.
-- **Times:** `aath baje` → 08:00, `shaam paanch baje` → 17:00, `subah/dopahar/shaam/raat`, `saade/sava/paune`, `5:30 pm`. With no period word, 1–6 o'clock is read as afternoon/evening ("do baje" = 2 PM), the everyday meaning. The read-back lets the person correct it.
-- **Repeats:** `har subah / roz` → daily, `har hafte / har mangalwar` → weekly, `har mahine` → monthly.
-- **Amounts:** `do hazar rupaye` → 2000, `1200 rupaye`, `₹500`, `dedh hazar` → 1500, `do hazar paanch sau` → 2500.
-- **Categories:** Bill (bijli, paani, gas, recharge) · Loan (kisht, karza, emi) · Medicine (goli, dawai, tablet) · School fee (fees, admission) · Appointment (doctor, PHC, clinic) · Meeting (panchayat, baithak) · else Other.
-- **Partial progress:** `aadha / adha / half / thoda` together with a done-verb (*diya, bhar diya, paid, ho gaya*), or `baaki`, plus an optional amount and new date. "aadhi goli khani hai" (take half a tablet) is a dose, **not** progress, and is left alone.
-- **Marathi:** *udya* (tomorrow), *parva* (day after), *pudhchya athavdyat* (+7 days), *sakali / sandhyakali* (morning / evening), *vajta* (o'clock), *sombar…ravivar* and the *-i* forms (*mangalwari*), *tarkhela*, *mahinyachya shevti*, *dar roj / dar mahinyala*, *don, daha, vees*, *ardha bharla, baaki…*.
-- **Script:** romanised Hinglish *and* Devanagari (which is what Chrome's hi-IN and mr-IN recognisers usually return), including Devanagari digits and nukta variants.
+| `lib/pipeline.js` | The pipeline: the Gemini prompt and call, merging Gemini's structure with rule-owned dates, fallback to rules. |
+| `js/parser.js` | Deterministic rules for Hindi, Marathi and English: dates, times, amounts, categories, repeats, partial progress, splitting, keyword-set query detection, DONE matching across scripts, voice corrections. Runs in the browser and Node. |
+| `js/i18n.js` | Every word shown or spoken, in `hi` / `mr` / `en`, plus Devanagari numerals. A jsdom test renders the real page in Hindi and Marathi and fails if any Latin letter or ASCII digit is visible. |
+| `js/icons.js` | Every icon, as inline SVG strings (24px, stroke 1.75, `currentColor`). |
+| `js/readback.js` | Builds every spoken sentence: read-backs, counts, lists, "which one?". |
+| `js/voice.js` | Speech in and out; push-to-talk; up to 3 alternatives; listens while the language menu speaks. |
+| `js/store.js` | localStorage persistence, partial progress (amount and percent). |
+| `js/app.js` | Intent handling, confirm card, tap / pencil / voice editing, language menu, UI. |
+| `server.js` | Static files, `GET /api/status`, `POST /api/parse`. The key never leaves the server. Serves only `/`, `/css`, `/js`. |
+| `test/*.test.js` | `node:test` suites: dates, languages, intents, queries, splitting, corrections, pipeline (with a fake Gemini), i18n parity, the no-key server gate. |
 
 ---
 
 ## Honest scope: what is not built yet
 
-- **No alarms when the app is closed.** Reminders are stored and shown (overdue in red, "आज क्या है?" reads them out), but nothing rings on its own yet. Next step: a PWA with service-worker notifications, or a missed-call/IVR reminder for basic phones.
-- **Speech recognition is the browser's.** Chrome/Edge only, needs internet, and accuracy on rural dialects is exactly the weakness the read-back exists to catch. It isn't fixed here.
-- **Three languages, uneven depth.** Hindi has the fullest vocabulary. Marathi covers the date, time, category and partial-progress words above, but only part of the Marathi number words (*don, daha, saha, akra, vees*). English covers common phrasings. Bhojpuri, Tamil and others need their own words and voices.
-- **Marathi voices are rare on phones.** If the device has no `mr-IN` voice, Yaad reads Marathi text with a Hindi voice (same script), and the screen says so.
-- **The first-run question may wait for one tap.** Browsers often block speech until the page has been touched once. If the menu is silent, tapping the big 🔊 on the language screen plays it.
-- **Splitting is rule-based.** "bijli ka bill aur paani ka bill kal" becomes two reminders, and only the second gets "kal". The read-back says "no date" for the first, so it is caught by ear. Yaad does not copy a date across.
-- **One device, no backup.** Data lives in that browser's localStorage. Clearing the browser loses it; there is no sync or family sharing yet.
-- **Partial progress targets the most recent open item** (or the most recent of the same category if one is mentioned, e.g. "bijli ka aadha bhar diya"). It can't yet pick a specific older item by voice.
-- **Ambiguous words** such as "kal" (tomorrow *or* yesterday in Hindi) always resolve to the future. This is the right default for reminders, and the read-back covers the rest.
-- **Not tested with real users yet.** The design follows the constraints above; field testing with people who cannot read is the next real step.
-
----
-
-## Project layout
-
-```
-index.html            main screen
-css/styles.css
-js/i18n.js            every word, in hi / mr / en
-js/parser.js          rule engine (browser + Node)
-js/readback.js        spoken sentences
-js/voice.js           speech in / out
-js/store.js           localStorage
-js/app.js             confirm loop + UI
-server.js             Express API + static files
-test/                 node:test suites
-Dockerfile  docker-compose.yml  .dockerignore  .env.example
-```
+- **No alarms when the app is closed.** Reminders are stored, shown (overdue in red) and read out on request, but nothing rings by itself yet. Next: a PWA with notifications, or a missed-call / IVR reminder for basic phones.
+- **Speech recognition is the browser's.** Chrome or Edge only, needs internet. Accuracy on rural dialects is the weakness the read-back, the visible transcript and the corrections exist to catch, not something this app fixes.
+- **The Gemini path is tested against a fake Gemini, not live.** The tests prove the merge rules (rules beat Gemini on dates; timeouts and bad JSON fall back). Real Gemini output quality on dialect speech has not been measured.
+- **Three languages, uneven depth.** Hindi has the fullest rule vocabulary; Marathi covers dates, times, categories, queries and partial progress; English covers common phrasing. Marathi voices are rare on phones, so Marathi may be spoken with a Hindi voice (the screen says so).
+- **The language menu listens while it speaks,** so a device without echo cancellation can hear the menu itself. Transcripts containing the prompt's own words are ignored, and a half-heard word must hold still for about half a second. That narrows the risk without removing it.
+- **Confidence is only as good as the browser's.** Some browsers report confidence 0 for everything. Yaad treats 0 as "not reported" rather than "low", so on those browsers the 0.5 threshold never fires.
+- **DONE matching is by shared words and category, not meaning.** When unsure it asks "which one?" rather than guessing, and when nothing matches it changes nothing.
+- **One device, no backup.** Data lives in the browser's localStorage, with no sync or family sharing yet.
+- **Not yet tested with real users.** Field testing with people who do not read is the next real step.

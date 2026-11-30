@@ -21,11 +21,7 @@
     return c[cat] || c.Other;
   }
 
-  function icon(cat) {
-    return P.CATEGORY_ICONS[cat] || P.CATEGORY_ICONS.Other;
-  }
-
-  // "कल, 1 दिसंबर, मंगलवार" — the full date, so a mis-heard day is caught by ear.
+  // "कल, मंगलवार, १ दिसंबर" — the full date, so a mis-heard day is caught by ear.
   function dateLong(dateIso, today, lang) {
     const p = P.dateParts(dateIso, today);
     if (!p) return null;
@@ -50,7 +46,7 @@
     return p.diff < 0 ? D.overdue + ', ' + s : s;
   }
 
-  function timeText(hhmm, lang) {
+  function timeVars(hhmm, lang) {
     const m = /^(\d{2}):(\d{2})$/.exec(hhmm || '');
     if (!m) return null;
     const H = +m[1];
@@ -61,9 +57,23 @@
     else if (H >= 12 && H < 16) key = 'afternoon';
     else if (H >= 16 && H < 20) key = 'evening';
     const Tm = T(lang).time;
-    const vars = { p: Tm.periods[key], h: h12, h1: (h12 % 12) + 1, m: M, mm: String(M).padStart(2, '0'), ampm: H < 12 ? 'AM' : 'PM' };
+    return { Tm, M, vars: { p: Tm.periods[key], h: h12, h1: (h12 % 12) + 1, m: M, mm: String(M).padStart(2, '0'), ampm: H < 12 ? 'AM' : 'PM' } };
+  }
+
+  // Spoken: "संध्याकाळी साडे ५ वाजता", "शाम ५ बजे", "5 PM"
+  function timeText(hhmm, lang) {
+    const t = timeVars(hhmm, lang);
+    if (!t) return null;
+    const { Tm, M, vars } = t;
     const tpl = M === 0 ? Tm.onHour : M === 30 ? Tm.half : M === 15 ? Tm.quarter : M === 45 ? Tm.threeQuarter : Tm.other;
     return clean(fmt(tpl, vars));
+  }
+
+  // On screen, compact: "संध्याकाळी ५", "शाम ५:३०", "5 PM"
+  function timeShort(hhmm, lang) {
+    const t = timeVars(hhmm, lang);
+    if (!t) return null;
+    return clean(fmt(t.M === 0 ? t.Tm.shortHour : t.Tm.shortOther, t.vars));
   }
 
   // "तीन चीज़ें" / "दोन गोष्टी" / "three things"
@@ -109,13 +119,20 @@
   function describePartial(p, item, today, lang) {
     const L = T(lang);
     const parts = [fmt(L.partial.prev, { cat: catName(item.category, lang), title: item.title })];
-    const done = p.amountDone ||
-      (p.fraction === 'half' && item.amount ? Math.round((item.amount - (item.amountDone || 0)) / 2) : null);
+    let done = p.amountDone || null;
+    if (!done && item.amount && p.fraction === 'half') done = Math.round((item.amount - (item.amountDone || 0)) / 2);
+    if (!done && item.amount && p.fraction === 'percent') {
+      // "tees pratishat ho gaya" = 30% of the whole is now done
+      done = Math.max(0, Math.round(item.amount * p.percent / 100) - (item.amountDone || 0)) || null;
+    }
+    if (p.fraction === 'percent') parts.push(fmt(L.partial.percentDone, { n: p.percent }));
     if (done) {
       parts.push(fmt(L.partial.amountDone, { n: done }));
       if (item.amount) parts.push(fmt(L.partial.amountLeft, { n: Math.max(0, item.amount - (item.amountDone || 0) - done) }));
-    } else {
-      parts.push(p.fraction === 'half' ? L.partial.half : L.partial.some);
+    } else if (p.fraction === 'half') {
+      parts.push(L.partial.half);
+    } else if (p.fraction !== 'percent') {
+      parts.push(L.partial.some);
     }
     const d = p.newDate ? dateLong(p.newDate, today, lang) : null;
     parts.push(d ? fmt(L.partial.restOn, { date: d.text }) : L.partial.sameDate);
@@ -186,6 +203,8 @@
       } else if (withDate && i.date) {
         s += ', ' + dateShort(i.date, today, lang);
       }
+      const moved = postponedNote(i, lang);
+      if (moved) s += ' (' + moved + ')';
       return s;
     };
 
@@ -198,7 +217,8 @@
 
   // ---------------------------------------------------------------- list items
 
-  function dueText(item, today, lang) {
+  // On screen: "आज, सोमवार, ३० नोव्हेंबर, संध्याकाळी ५". Spoken (spoken=true): the full time.
+  function dueText(item, today, lang, spoken) {
     const L = T(lang);
     if (!item.date) return { text: L.ui.noDateSaid, cls: 'nodate' };
     const d = dateLong(item.date, today, lang);
@@ -207,7 +227,7 @@
       if (d.diff < 0) cls = 'overdue';
       else if (d.diff === 0) cls = 'today';
     }
-    const t = timeText(item.time, lang);
+    const t = spoken ? timeText(item.time, lang) : timeShort(item.time, lang);
     return { text: d.text + (t ? ', ' + t : ''), cls };
   }
 
@@ -219,30 +239,162 @@
         left: '₹' + Math.max(0, item.amount - item.amountDone).toLocaleString('en-IN')
       });
     }
+    if (item.percentDone) return fmt(L.partial.badgePercent, { n: item.percentDone });
     return L.partial.badge;
   }
 
-  // What "🔊" on a list item says.
+  // "yeh teen baar aage badha chuke hain" — only once an item has been moved 3+ times.
+  function postponedNote(item, lang) {
+    const n = item.postponeCount || 0;
+    if (n < 3) return '';
+    const C = T(lang).count;
+    return fmt(T(lang).query.postponedMany, { n: n <= 5 ? C.nums[n - 1] : String(n) });
+  }
+
+  // Small on-screen badge once an item has been moved at least once.
+  function postponedBadge(item, lang) {
+    const n = item.postponeCount || 0;
+    return n ? fmt(T(lang).ui.postponedBadge, { n }) : '';
+  }
+
+  // Spoken after a postpone: "बिजली का बिल कल पर डाल दिया."
+  function postponedText(item, newDate, today, lang) {
+    // the item's name, capped at 3 words, keeps the line under 8 words
+    const name = String(titleOf(item, lang)).split(/\s+/).slice(0, 3).join(' ');
+    return clean(fmt(T(lang).say.postponed, { item: name, date: dateShort(newDate, today, lang) }));
+  }
+
+  // ---- short spoken lines: every voice command gets one, under 8 words
+
+  const firstWords = (s, n) => String(s || '').split(/\s+/).filter(Boolean).slice(0, n).join(' ');
+
+  // New task: "बिजली का बिल, कल, शाम ५. सही है?" — the card shows the rest.
+  function confirmShort(item, today, lang) {
+    const L = T(lang);
+    const bits = [firstWords(titleOf(item, lang), 2)];
+    bits.push(item.date ? dateShort(item.date, today || item.today, lang) : L.readback.noDateShort);
+    const t = timeShort(item.time, lang);
+    if (t) bits.push(t);
+    return clean(bits.join(', ') + '. ' + L.say.confirmShort);
+  }
+
+  // Several new tasks: "तीन चीज़ें. सही है?"
+  function confirmShortMany(items, lang) {
+    return clean(cap(count(items.length, lang)) + '. ' + T(lang).say.confirmShort);
+  }
+
+  // "30 प्रतिशत हुआ, बाकी कल."
+  function partialSetText(percent, newDate, today, lang) {
+    const S = T(lang).say;
+    return clean(newDate
+      ? fmt(S.partialSet, { n: percent, date: dateShort(newDate, today, lang) })
+      : fmt(S.partialSetNoDate, { n: percent }));
+  }
+
+  function progressSetText(percent, lang) {
+    return clean(fmt(T(lang).say.progressSet, { n: percent }));
+  }
+
+  // What the speaker button on a list item says.
   function itemSpeech(item, today, lang) {
     const L = T(lang);
     const parts = [catName(item.category, lang) + '.', item.title + '.'];
-    parts.push(item.date ? dueText(item, today, lang).text + '.' : L.readback.noDate);
+    const moved = postponedNote(item, lang);
+    if (moved) parts.push(cap(moved) + '.');
+    parts.push(item.date ? dueText(item, today, lang, true).text + '.' : L.readback.noDate);
     if (item.repeat) parts.push(cap(L.readback.repeat[item.repeat]) + '.');
     if (item.amount && item.amountDone) {
       parts.push(fmt(L.partial.amountDone, { n: item.amountDone }));
       parts.push(fmt(L.partial.amountLeft, { n: Math.max(0, item.amount - item.amountDone) }));
     } else if (item.amount) {
       parts.push(rupees(item.amount, lang) + '.');
-    } else if (item.status === 'partial') {
-      parts.push(L.partial.badge + '.');
+    }
+    if (item.status === 'partial' && !item.amountDone) {
+      parts.push(item.percentDone ? fmt(L.partial.percentDone, { n: item.percentDone }) : L.partial.badge + '.');
     }
     return clean(parts.join(' '));
   }
 
+  // COUNT: "आज तीन काम हैं. एक, ... दो, ... तीन, .... कुल पाँच काम बाकी हैं."
+  // Always both: how many today, and the total still open.
+  // scope: today (default) | tomorrow | pending | partial | all.
+  // For a day (today / tomorrow) the total still open is always added.
+  function answerCount(items, today, lang, scope) {
+    const L = T(lang);
+    const Q = L.query;
+    const C = L.count;
+    scope = scope || 'today';
+    today = today || P.todayIso();
+    const tomorrow = P.addDays(today, 1);
+    const tasks = (n) => fmt(C.phrase, { num: n <= 5 ? C.nums[n - 1] : String(n), thing: n === 1 ? C.taskOne : C.taskMany });
+    const open = (items || []).filter((i) => i.status !== 'done').slice().sort(byDue);
+    const onDay = (day) => open.filter((i) => i.date === day || (i.repeat === 'daily' && (!i.date || i.date <= day)));
+    let list;
+    if (scope === 'today') list = onDay(today);
+    else if (scope === 'tomorrow') list = onDay(tomorrow);
+    else if (scope === 'partial') list = open.filter((i) => i.status === 'partial');
+    else list = open;
+    const T2 = scope === 'today' ? Q.countToday : Q[scope];
+    let s;
+    const n = list.length;
+    if (!n) s = T2.empty;
+    else {
+      const head = cap(fmt(n === 1 ? T2.one : T2.many, { count: tasks(n) }));
+      s = n === 1 ? head + ': ' + titleOf(list[0], lang) + '.' : head + '. ' + numbered(list.map((i) => titleOf(i, lang)), lang, 5);
+    }
+    if (scope === 'today' || scope === 'tomorrow') {
+      const total = open.length;
+      s += ' ' + (total ? cap(fmt(total === 1 ? Q.countTotal.one : Q.countTotal.many, { count: tasks(total) })) : Q.countTotal.empty);
+    }
+    return clean(s);
+  }
+
+  // DONE matched two items: "दो चीज़ें मिले. एक, bijli ka bill. दो, paani ka bill. कौन सा?"
+  function chooseText(candidates, lang) {
+    const L = T(lang);
+    return clean(fmt(L.say.chooseHead, { count: count(candidates.length, lang) }) + ' ' +
+      numbered(candidates.map((i) => titleOf(i, lang)), lang) + ' ' + L.say.chooseAsk);
+  }
+
+
+
+  // Every string that leaves this module gets Devanagari digits in Hindi and Marathi.
+  function localized(fn, langIndex) {
+    return function () {
+      const lang = arguments[langIndex];
+      const out = fn.apply(null, arguments);
+      if (typeof out === 'string') return I.digits(out, lang);
+      if (out && typeof out.text === 'string') return Object.assign({}, out, { text: I.digits(out.text, lang) });
+      return out;
+    };
+  }
+
   const api = {
-    catName, icon, dateLong, dateShort, timeText, count, numbered, titleOf,
-    describe, describePartial, describeMany, savedMessage, answerQuery,
-    dueText, partialBadge, itemSpeech
+    catName,
+    titleOf: localized(titleOf, 1),
+    dateLong: localized(dateLong, 2),
+    dateShort: localized(dateShort, 2),
+    timeText: localized(timeText, 1),
+    timeShort: localized(timeShort, 1),
+    count: localized(count, 1),
+    numbered: localized(numbered, 1),
+    describe: localized(describe, 2),
+    describePartial: localized(describePartial, 3),
+    describeMany: localized(describeMany, 2),
+    savedMessage: localized(savedMessage, 1),
+    answerQuery: localized(answerQuery, 3),
+    answerCount: localized(answerCount, 2),
+    chooseText: localized(chooseText, 1),
+    dueText: localized(dueText, 2),
+    partialBadge: localized(partialBadge, 1),
+    itemSpeech: localized(itemSpeech, 2),
+    postponedNote: localized(postponedNote, 1),
+    postponedBadge: localized(postponedBadge, 1),
+    postponedText: localized(postponedText, 3),
+    confirmShort: localized(confirmShort, 2),
+    confirmShortMany: localized(confirmShortMany, 1),
+    partialSetText: localized(partialSetText, 3),
+    progressSetText: localized(progressSetText, 1)
   };
   if (isNode) module.exports = api;
   else root.YaadReadback = api;

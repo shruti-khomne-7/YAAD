@@ -9,6 +9,7 @@ RUN npm ci --omit=dev || npm install --omit=dev
 COPY server.js index.html ./
 COPY css ./css
 COPY js ./js
+COPY lib ./lib
 
 EXPOSE 3000
 USER node

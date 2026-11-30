@@ -49,12 +49,14 @@
       text: parsed.text,
       title: parsed.title || parsed.text,
       short: parsed.short || '',
+      lang: parsed.lang || 'en',          // the language it was spoken in: mr | hi | en
       category: parsed.category || 'Other',
       date: parsed.date || null,
       time: parsed.time || null,
       repeat: parsed.repeat || null,
       amount: parsed.amount || null,
       amountDone: 0,
+      postponeCount: 0,
       status: 'open',
       progress: [],
       createdAt: nowIso(),
@@ -97,16 +99,43 @@
     const item = get(id);
     if (!item) return null;
     const done = p.amountDone || 0;
+    // Progress is SET to what was said: "30%" -> 30, "half done" -> 50, "one third" -> 33.
+    const percentDone = p.percent ? Math.min(100, p.percent) : (item.percentDone || null);
     const patch = {
       status: 'partial',
       amountDone: (item.amountDone || 0) + done,
+      percentDone,
       progress: item.progress.concat([{
-        at: nowIso(), note: p.note || '', amountDone: done || null,
+        at: nowIso(), note: p.note || '', amountDone: done || null, percent: p.percent || null,
         fraction: p.fraction || null, fromDate: item.date, toDate: p.newDate || item.date
       }])
     };
     if (p.newDate) patch.date = p.newDate; // no new date spoken -> keep the old one, never invent
     return update(id, patch);
+  }
+
+  // "change progress to 60": set progress; 100 means done.
+  function setProgress(id, percent) {
+    const item = get(id);
+    if (!item) return null;
+    const pct = Math.max(0, Math.min(100, Math.round(percent)));
+    return update(id, {
+      percentDone: pct,
+      status: pct >= 100 ? 'done' : (pct > 0 ? 'partial' : 'open'),
+      progress: (item.progress || []).concat([{ at: nowIso(), note: 'progress', percent: pct }])
+    });
+  }
+
+  // POSTPONE: move an existing item to a new date. Never creates anything.
+  // Counts how often it was moved, so the app can say "already moved three times".
+  function postpone(id, newDate) {
+    const item = get(id);
+    if (!item || !newDate) return null;
+    return update(id, {
+      date: newDate,
+      postponeCount: (item.postponeCount || 0) + 1,
+      progress: (item.progress || []).concat([{ at: nowIso(), note: 'postponed', fromDate: item.date, toDate: newDate }])
+    });
   }
 
   // The item a partial update refers to: the most recent open one,
@@ -121,6 +150,6 @@
     return open[0] || null;
   }
 
-  root.YaadStore = { all, get, add, update, remove, markDone, markPartial, mostRecentOpen,
+  root.YaadStore = { all, get, add, update, remove, markDone, markPartial, setProgress, postpone, mostRecentOpen,
     isPersistent: () => { load(); return persistent; } };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

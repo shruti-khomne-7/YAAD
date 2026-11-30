@@ -1,0 +1,102 @@
+{
+  "title": "Meet YAAD - a digital Donna",
+  "note": "Narration follows the brief word for word; demo lines are written from its comparison bullets. 'say' is what the voice reads (phonetic where needed); 'caption' is the on-screen subtitle. All visuals are original, faceless illustrations - no stills from Suits.",
+  "segments": [
+    {
+      "id": "s01",
+      "scene": "intro",
+      "caption": "You guys might have watched Suits.",
+      "say": "You guys might have watched Suits."
+    },
+    {
+      "id": "s02",
+      "scene": "louis",
+      "caption": "Remember Louis Litt? He didn't have Donna, so he relied on his Dictaphone.",
+      "say": "Remember Louis Litt? He didn't have Donna, so he relied on his Dictaphone."
+    },
+    {
+      "id": "s03",
+      "scene": "compare",
+      "caption": "A Dictaphone can record what you say, just like a to-do list can store what you need to do.",
+      "say": "Now, think about it. A Dictaphone can record what you say, just like a traditional to-do list can store what you need to do."
+    },
+    {
+      "id": "s04",
+      "scene": "neither",
+      "caption": "But neither actually manages your work for you.",
+      "say": "But neither actually manages your work for you."
+    },
+    {
+      "id": "s05",
+      "scene": "donna",
+      "caption": "Donna could handle multiple things, keep track of progress, and adapt when plans changed.",
+      "say": "Donna, on the other hand, could handle multiple things, keep track of progress, and adapt when plans changed."
+    },
+    {
+      "id": "s06",
+      "scene": "whatif",
+      "caption": "So, what if Louis had his own digital Donna?",
+      "say": "So, what if Louis had his own digital Donna?"
+    },
+    {
+      "id": "s07",
+      "scene": "reveal",
+      "caption": "Meet YAAD - a digital Donna. An AI-powered task manager.",
+      "say": "Meet Yaad. A digital Donna. An A.I. powered task manager."
+    },
+    {
+      "id": "s08",
+      "scene": "todo",
+      "caption": "A traditional to-do list: add a task, mark it complete, or leave it pending.",
+      "say": "A traditional to-do list gives you three choices. Add a task. Mark it complete. Or leave it pending."
+    },
+    {
+      "id": "s09",
+      "scene": "speak",
+      "caption": "With YAAD, you just speak naturally.",
+      "say": "With Yaad, you just speak naturally."
+    },
+    {
+      "id": "s10",
+      "scene": "multi",
+      "caption": "Add multiple tasks in one breath.",
+      "say": "Add multiple tasks in one breath.",
+      "user": "Tomorrow, call Rahul, pay my electricity bill, and complete 30 percent of my assignment.",
+      "reply": "Three things. Right?",
+      "replyCaption": "Three things. Right?"
+    },
+    {
+      "id": "s11",
+      "scene": "partial",
+      "caption": "Update partial progress.",
+      "say": "Update partial progress.",
+      "user": "I have completed 30 percent of my homework. I will finish the rest tomorrow.",
+      "reply": "30 percent done, rest tomorrow.",
+      "replyCaption": "30% done, rest tomorrow."
+    },
+    {
+      "id": "s12",
+      "scene": "reschedule",
+      "caption": "Reschedule unfinished work.",
+      "say": "Reschedule unfinished work.",
+      "user": "Move my electricity bill to Friday.",
+      "reply": "Moved electricity bill to Friday.",
+      "replyCaption": "Moved electricity bill to Friday."
+    },
+    {
+      "id": "s13",
+      "scene": "modify",
+      "caption": "And modify existing tasks - all by voice.",
+      "say": "And modify existing tasks. All by voice.",
+      "user": "Change progress to 60.",
+      "reply": "Progress set to 60 percent.",
+      "replyCaption": "Progress set to 60%."
+    },
+    {
+      "id": "s14",
+      "scene": "outro",
+      "caption": "YAAD. Your digital Donna.",
+      "say": "Yaad. Your digital Donna."
+    }
+  ]
+}

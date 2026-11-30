@@ -3,56 +3,64 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0a0a0a">
-  <meta name="description" content="Yaad — speak a reminder in Hindi, Marathi or English, hear it read back, confirm with ✓.">
-  <title>याद · Yaad</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%23FFD60A'/><text x='50' y='68' font-size='52' text-anchor='middle'>🎙</text></svg>">
+  <meta name="theme-color" content="#ECEBEA">
+  <meta name="description" content="Yaad: a reminder book you never have to read. Speak, hear it back, confirm with the green button.">
+  <title>याद</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='11' fill='%234A535C'/><rect x='9.5' y='5.5' width='5' height='9' rx='2.5' fill='white'/><path d='M7.5 11.5a4.5 4.5 0 0 0 9 0M12 16v2.5' stroke='white' stroke-width='1.6' fill='none' stroke-linecap='round'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body data-phase="idle">
   <!--
-    All visible words and spoken phrases come from js/i18n.js (data-i18n keys).
-    Only symbols (✓ ✗ 🔊 🗑 🌐) live in this file.
+    No visible words live in this file: every word comes from js/i18n.js
+    (data-i18n keys) and every icon from js/icons.js (data-icon). Each icon
+    button keeps an aria-label, also from js/i18n.js.
   -->
   <header class="top">
-    <h1>याद <span>Yaad</span></h1>
+    <div class="brand">
+      <span class="logo" data-logo="30" aria-hidden="true"></span>
+      <h1 id="app-name"></h1>
+    </div>
     <div class="top-right">
-      <span id="status" class="status" role="status"></span>
-      <button id="btn-lang" class="btn-icon" type="button" data-i18n-aria="aria.language">🌐</button>
+      <button id="btn-lang" class="btn-lang" type="button" data-i18n-aria="aria.language">
+        <span data-icon="globe" data-icon-size="20"></span>
+        <span class="btn-lang-text" data-i18n="ui.changeLanguage"></span>
+      </button>
     </div>
   </header>
 
   <p id="warn" class="warn" hidden></p>
 
-  <!-- First run / 🌐: the language is asked ALOUD, these are only the fallback. -->
+  <!-- First run / globe button: the language is asked ALOUD; the mic listens while it speaks.
+       Just the three options, each in its own script. -->
   <section id="lang-screen" class="lang-screen" hidden aria-modal="true" role="dialog">
-    <button id="lang-replay" class="lang-replay" type="button" data-i18n-aria="aria.replay">🔊</button>
+    <div class="lang-brand" aria-hidden="true">
+      <span class="logo" data-logo="72"></span>
+      <span class="lang-wordmark"><span lang="hi">याद</span> <span lang="en">Yaad</span></span>
+    </div>
     <div class="lang-choices">
       <button type="button" class="lang-btn" data-lang="hi" lang="hi"></button>
       <button type="button" class="lang-btn" data-lang="mr" lang="mr"></button>
       <button type="button" class="lang-btn" data-lang="en" lang="en"></button>
     </div>
-    <p id="lang-heard" class="lang-heard" aria-live="polite"></p>
   </section>
 
   <main>
-    <!-- 1. Speak -->
+    <!-- 1. Speak: one button, many intents -->
     <section class="speak">
-      <button id="mic" class="mic" type="button" aria-pressed="false" data-i18n-aria="aria.mic">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Z"/>
-          <path d="M18.5 11.5a6.5 6.5 0 0 1-13 0M12 18v3.5M8.5 21.5h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-      </button>
+      <button id="mic" class="mic" type="button" aria-pressed="false" data-i18n-aria="aria.mic"><span data-icon="mic" data-icon-size="44"></span></button>
       <p id="mic-label" class="mic-label"></p>
+      <!-- the raw transcript, always shown, so a mis-hearing is visible -->
+      <p id="heard" class="heard" hidden></p>
 
       <div class="message" aria-live="polite">
         <p id="msg" class="msg"></p>
       </div>
-      <p id="heard" class="heard" hidden></p>
     </section>
 
-    <!-- 2. Read-back + confirm. Nothing is saved without ✓ (or a spoken "haan"). -->
+    <!-- 2. Read-back + confirm. Nothing is saved without the green button (or a spoken "haan"). -->
     <section id="confirm" class="confirm" hidden>
       <div class="c-head">
         <span id="c-icon" class="c-icon" aria-hidden="true"></span>
@@ -62,41 +70,38 @@
       <div id="c-fields" class="c-fields"></div>
       <p id="c-q" class="c-q" data-i18n="ui.confirmQuestion"></p>
       <div class="c-buttons">
-        <button id="btn-yes" class="btn-yes" type="button" data-i18n-aria="aria.yes">✓</button>
-        <button id="btn-no" class="btn-no" type="button" data-i18n-aria="aria.no">✗</button>
+        <button id="btn-yes" class="btn-yes" type="button" data-i18n-aria="aria.yes"><span data-icon="check" data-icon-size="30"></span></button>
+        <button id="btn-edit" class="btn-edit" type="button" data-i18n-aria="aria.edit"><span data-icon="pencil" data-icon-size="20"></span></button>
+        <button id="btn-no" class="btn-no" type="button" data-i18n-aria="aria.no"><span data-icon="close" data-icon-size="30"></span></button>
       </div>
-      <button id="btn-replay" class="btn btn-replay" type="button" data-i18n-aria="aria.replay">🔊</button>
+      <button id="btn-replay" class="btn btn-replay" type="button" data-i18n-aria="aria.replay"><span data-icon="speaker" data-icon-size="20"></span></button>
       <p id="c-note" class="c-note"></p>
     </section>
 
-    <!-- 3. What to say -->
-    <section class="examples">
-      <h2 data-i18n="ui.examplesTitle"></h2>
-      <div id="examples" class="example-list"></div>
-    </section>
-
-    <!-- 4. The list -->
+    <!-- 3. The list -->
     <section class="list-wrap">
       <div class="list-head">
         <h2 data-i18n="ui.listTitle"></h2>
-        <button id="btn-today" class="btn btn-today" type="button" data-i18n-aria="aria.today">🔊 📅</button>
+        <button id="btn-today" class="btn btn-today" type="button" data-i18n-aria="aria.today"><span data-icon="speaker" data-icon-size="20"></span><span data-icon="calendar" data-icon-size="20"></span></button>
       </div>
-      <p id="empty" class="empty" data-i18n="ui.empty"></p>
-      <ul id="list" class="list"></ul>
-      <details id="done-wrap" class="done-wrap" hidden>
-        <summary>✓ <span data-i18n="ui.doneSection"></span></summary>
-        <ul id="done-list" class="list"></ul>
-      </details>
+      <!-- one section per language: मराठी, हिन्दी, English. Each shows only its own tasks. -->
+      <div id="groups" class="groups"></div>
     </section>
+
   </main>
 
-  <!-- Typing fallback, for when speech is unavailable -->
-  <form id="type-form" class="type-bar" autocomplete="off">
-    <input id="type-input" type="text" inputmode="text" maxlength="300" data-i18n-placeholder="ui.typePlaceholder" data-i18n-aria="aria.typeLabel">
-    <button type="submit" class="btn-send" data-i18n-aria="aria.send">➤</button>
+  <!-- Typing fallback: HIDDEN by default. Shown only when speech recognition is
+       unavailable or has failed twice, with a line saying why. -->
+  <form id="type-form" class="type-bar" autocomplete="off" hidden>
+    <p id="type-reason" class="type-reason"></p>
+    <div class="type-row">
+      <input id="type-input" type="text" inputmode="text" maxlength="300" data-i18n-placeholder="ui.typePlaceholder" data-i18n-aria="aria.typeLabel">
+      <button type="submit" class="btn-send" data-i18n-aria="aria.send"><span data-icon="send" data-icon-size="22"></span></button>
+    </div>
   </form>
 
   <script src="/js/i18n.js"></script>
+  <script src="/js/icons.js"></script>
   <script src="/js/parser.js"></script>
   <script src="/js/readback.js"></script>
   <script src="/js/store.js"></script>

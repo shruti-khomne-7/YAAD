@@ -36,7 +36,7 @@ test('a query routes to an answer with zero items, so nothing can be saved', () 
   for (const phrases of Object.values(INTENTS)) {
     for (const p of phrases) {
       const r = P.route(p, opts);
-      assert.equal(r.kind, 'query', p);
+      assert.equal(r.kind, 'list', p);
       assert.deepEqual(r.items, [], p);
     }
   }
@@ -58,7 +58,7 @@ test('a query creates no item in the store', () => {
   // Same decision the app makes: only kind === 'reminders' ever reaches S.add.
   for (const q of ['aaj kya hai', 'kya baaki hai', 'sab kuch batao', 'kal kya karna hai', 'aadha kya hai']) {
     const routed = P.route(q, opts);
-    if (routed.kind === 'reminders') routed.items.forEach((i) => S.add(i));
+    if (routed.kind === 'add' || routed.kind === 'plan') routed.items.forEach((i) => S.add(i));
     R.answerQuery(routed.intent, S.all(), TODAY, 'hi');
   }
   assert.equal(JSON.stringify(S.all()), before, 'store unchanged after queries');
@@ -100,7 +100,7 @@ test('partial: what was done and what is left', () => {
 test('after five, say "aur N aur" instead of listing everything', () => {
   const many = Array.from({ length: 8 }, (_, i) => ({ short: 'kaam ' + (i + 1), category: 'Other', status: 'open' }));
   const a = R.answerQuery('pending', many, TODAY, 'hi');
-  assert.match(a, /पाँच, kaam 5\. और 3 और हैं\.$/);
-  assert.ok(!a.includes('kaam 6'));
-  assert.match(R.answerQuery('pending', many, TODAY, 'mr'), /पाच, kaam 5\. आणि अजून 3\.$/);
+  assert.match(a, /पाँच, kaam ५\. और ३ और हैं\.$/);
+  assert.ok(!a.includes('kaam ६'));
+  assert.match(R.answerQuery('pending', many, TODAY, 'mr'), /पाच, kaam ५\. आणि अजून ३\.$/);
 });

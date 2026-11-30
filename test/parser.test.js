@@ -203,7 +203,7 @@ test('a plain reminder is NOT treated as partial', () => {
 test('read-back speaks the date so a mis-heard date is caught by ear', () => {
   const R = require('../js/readback.js');
   const text = R.describe(parse('das tareekh ko bijli ka bill'), TODAY, 'hi');
-  assert.match(text, /10 अप्रैल/);
+  assert.match(text, /१० अप्रैल/);
   assert.match(text, /सही है/);
   assert.match(R.describe(parse('bijli ka bill'), TODAY, 'hi'), /तारीख नहीं बताई/);
 });

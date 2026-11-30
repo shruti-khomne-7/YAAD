@@ -103,5 +103,13 @@ test('one shared word never triggers the prompt', () => {
   assert.equal(P.suggestLanguage('aaj bill bharaycha aahe', 'hi'), null, 'one Marathi marker only');
   assert.equal(P.suggestLanguage('kal light bill', 'mr'), null, 'one Hindi marker only');
   assert.equal(P.suggestLanguage('kal subah goli leni hai', 'hi'), null, 'Hindi user speaking Hindi');
-  assert.equal(P.suggestLanguage('udya sakali goli', 'en'), null, 'English users are not prompted');
+  assert.equal(P.suggestLanguage('pay the bill tomorrow', 'en'), null, 'English speech in English: no prompt');
+});
+
+test('English UI but Marathi or Hindi speech -> offer that language (the "English UI, Marathi content" bug)', () => {
+  assert.equal(P.suggestLanguage('udya sakali goli', 'en'), 'mr');
+  assert.equal(P.suggestLanguage('उद्या लाईट बिल भरायचं आहे', 'en'), 'mr');
+  assert.equal(P.suggestLanguage('kal subah goli leni hai', 'en'), 'hi');
+  assert.equal(P.suggestLanguage('बिजली का बिल', 'en'), 'hi', 'mostly Devanagari, no Marathi markers -> Hindi');
+  assert.equal(P.suggestLanguage('kal bill', 'en'), null, 'one shared word is not enough');
 });

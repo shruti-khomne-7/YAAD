@@ -3,10 +3,13 @@ services:
     build: .
     ports:
       - "${YAAD_PORT:-3000}:3000"   # host port; override with YAAD_PORT=3001 if 3000 is busy
+    # .env is read if it exists (GEMINI_API_KEY, GEMINI_MODEL). Without it, or with an
+    # empty key, `docker compose up` still works and the rule parser does everything.
+    env_file:
+      - path: .env
+        required: false
     environment:
       - PORT=3000
-      # Empty by default: `docker compose up` works with NO .env file and NO key.
-      # Without a key the app runs on its rule engine and says so in the UI.
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
-      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-flash-lite-latest}
     restart: unless-stopped

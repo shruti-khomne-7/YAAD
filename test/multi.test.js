@@ -51,8 +51,8 @@ test('a comma splits only between two clauses that each have a verb or a date', 
 test('read back as a numbered list with ONE question', () => {
   const items = P.parseMany(SENTENCE, opts);
   assert.equal(R.describeMany(items, TODAY, 'hi'),
-    'तीन चीज़ें. एक, bijli ka bill bharna, कल. दो, bank jaana, मंगलवार, 17 मार्च. ' +
-    'तीन, school ki fees, शुक्रवार, 10 अप्रैल. सही है? हाँ या नहीं बोलिए.');
+    'तीन चीज़ें. एक, bijli ka bill bharna, कल. दो, bank jaana, मंगलवार, १७ मार्च. ' +
+    'तीन, school ki fees, शुक्रवार, १० अप्रैल. सही है? हाँ या नहीं बोलिए.');
   assert.equal((R.describeMany(items, TODAY, 'hi').match(/सही है\?/g) || []).length, 1);
   assert.match(R.describeMany(items, TODAY, 'mr'), /^तीन गोष्टी\. एक, .* दोन, .* तीन, .* बरोबर आहे\?/);
 });

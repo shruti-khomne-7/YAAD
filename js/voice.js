@@ -71,7 +71,10 @@
 
   /*
    * Listen for one utterance in the given language.
-   * Resolves { text } or { error } ('no-speech' | 'not-allowed' | 'unsupported' | 'aborted' | ...).
+   * Resolves { text, confidence, alternatives: [{ text, confidence }] } or { error }
+   * ('no-speech' | 'not-allowed' | 'unsupported' | 'aborted' | ...).
+   * Up to 3 alternatives, so the app can pick one that parses when the first does not.
+   * confidence 0 means "not reported" (some browsers never fill it in).
    * onInterim(text) receives live partial text for on-screen captions.
    */
   function listenOnce(onInterim, lang) {
@@ -82,17 +85,22 @@
       rec.lang = code(lang);
       rec.continuous = false;
       rec.interimResults = true;
-      rec.maxAlternatives = 1;
+      rec.maxAlternatives = 3;
       current = rec;
 
       let finalText = '';
+      let finals = [];      // each final result's alternatives
       let error = null;
       rec.onresult = (e) => {
         let interim = '';
         for (let i = e.resultIndex; i < e.results.length; i++) {
           const r = e.results[i];
-          if (r.isFinal) finalText += r[0].transcript;
-          else interim += r[0].transcript;
+          if (r.isFinal) {
+            finalText += r[0].transcript;
+            const alts = [];
+            for (let a = 0; a < r.length; a++) alts.push({ text: r[a].transcript, confidence: r[a].confidence || 0 });
+            finals.push(alts);
+          } else interim += r[0].transcript;
         }
         if (onInterim) onInterim((finalText + ' ' + interim).trim());
       };
@@ -100,12 +108,58 @@
       rec.onend = () => {
         if (current === rec) current = null;
         const text = finalText.trim();
-        if (text) resolve({ text });
-        else resolve({ error: error || 'no-speech' });
+        if (!text) return resolve({ error: error || 'no-speech' });
+        // One final segment: its alternatives are whole-utterance alternatives.
+        // Several segments: only the joined best guess is meaningful.
+        const alternatives = finals.length === 1
+          ? finals[0].map((a) => ({ text: a.text.trim(), confidence: a.confidence })).filter((a) => a.text)
+          : [{ text, confidence: Math.min.apply(null, finals.map((f) => f[0].confidence)) }];
+        resolve({ text, confidence: alternatives[0].confidence, alternatives });
       };
       try { rec.start(); }
       catch (e) { current = null; resolve({ error: 'start-failed' }); }
     });
+  }
+
+  /*
+   * Continuous listening for the language screen: the mic opens AT THE SAME TIME
+   * as the spoken menu, so a reply one second in is heard. onSegment(text, isFinal)
+   * gets every interim and final transcript, including alternatives of finals.
+   * Returns { stop(), onend } or null if recognition is unavailable.
+   */
+  function listenStream(lang, onSegment) {
+    if (!Recognition) return null;
+    stop();
+    const rec = new Recognition();
+    rec.lang = code(lang);
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 3;
+    current = rec;
+    let ended = false;
+    const ctl = {
+      error: null,
+      onend: null,
+      stop() {
+        ended = true;
+        if (current === rec) current = null;
+        try { rec.abort(); } catch (_) { /* ignore */ }
+      }
+    };
+    rec.onresult = (e) => {
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) { for (let a = 0; a < r.length; a++) onSegment(r[a].transcript, true); }
+        else onSegment(r[0].transcript, false);
+      }
+    };
+    rec.onerror = (e) => { ctl.error = e.error || 'error'; };
+    rec.onend = () => {
+      if (current === rec) current = null;
+      if (!ended && ctl.onend) ctl.onend(ctl.error);
+    };
+    try { rec.start(); } catch (_) { current = null; return null; }
+    return ctl;
   }
 
   function stop() {
@@ -116,5 +170,5 @@
     }
   }
 
-  root.YaadVoice = { speak, stopSpeaking, listenOnce, stop, canListen, canSpeak, hasVoice, isListening, code };
+  root.YaadVoice = { speak, stopSpeaking, listenOnce, listenStream, stop, canListen, canSpeak, hasVoice, isListening, code };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
