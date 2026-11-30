@@ -68,7 +68,7 @@ async function say(w, text) {
   if (!$('confirm').hidden && w.document.querySelector('#c-icon .icon-globe')) { $('btn-no').click(); await sleep(70); }
 }
 
-test('a Marathi, a Hindi and an English task, each in its own group and its own language', async () => {
+test('each language shows only its own tasks: no group headings, no done heading', async () => {
   const w = boot('mr');
   const $ = (id) => w.document.getElementById(id);
   try {
@@ -90,16 +90,32 @@ test('a Marathi, a Hindi and an English task, each in its own group and its own 
     const saved = JSON.parse(w.localStorage.getItem('yaad.items.v1'));
     assert.deepEqual(saved.map((i) => i.lang), ['mr', 'hi', 'en'], 'each task is saved with the language it was spoken in');
 
-    // one section per language, each with its heading and only its own tasks
-    const groups = [...w.document.querySelectorAll('.lang-group')];
-    assert.deepEqual(groups.map((g) => g.dataset.lang), ['mr', 'hi', 'en'], 'the UI language (Marathi) first');
-    assert.deepEqual(groups.map((g) => g.querySelector('.group-title').textContent), ['मराठी', 'हिन्दी', 'English']);
-    for (const g of groups) assert.equal(g.querySelectorAll('.item').length, 1, g.dataset.lang + ' group shows only its own task');
+    // The screen shows ONLY the chosen language's tasks: no group headings, no "done" heading.
+    const listText = () => w.document.getElementById('groups').textContent;
+    const onlyGroup = () => [...w.document.querySelectorAll('.lang-group')].map((g) => g.dataset.lang);
+    const switchTo = async (l) => { w.document.querySelector(`.lang-btn[data-lang="${l}"]`).click(); await sleep(40); };
+    const card = () => cardText(w.document.querySelector('#groups .item'));
+    const noHeadings = () => {
+      assert.equal(w.document.querySelectorAll('.group-title, .done-wrap').length, 0, 'no language or "done" headings');
+      for (const h of ['मराठी', 'हिन्दी', 'English', 'झालेली कामं', 'हो चुके']) assert.ok(!listText().includes(h), `"${h}" must not appear`);
+    };
 
-    const card = (l) => cardText(w.document.querySelector(`.lang-group[data-lang="${l}"] .item`));
-    const mr = card('mr');
-    const hi = card('hi');
-    const en = card('en');
+    assert.deepEqual(onlyGroup(), ['mr'], 'Marathi screen: only Marathi tasks');
+    assert.equal(w.document.querySelectorAll('#groups .item').length, 1);
+    noHeadings();
+    const mr = card();
+
+    await switchTo('hi');
+    assert.deepEqual(onlyGroup(), ['hi'], 'Hindi screen: only Hindi tasks');
+    assert.equal(w.document.querySelectorAll('#groups .item').length, 1);
+    noHeadings();
+    const hi = card();
+
+    await switchTo('en');
+    assert.deepEqual(onlyGroup(), ['en'], 'English screen: only English tasks');
+    assert.equal(w.document.querySelectorAll('#groups .item').length, 1);
+    noHeadings();
+    const en = card();
 
     // a Marathi task renders no Latin words (except proper names) and Devanagari numerals
     const latin = (s) => (s.match(/[A-Za-z]{2,}/g) || []).filter((x) => !PROPER_NAMES.includes(x));
@@ -122,15 +138,22 @@ test('a Marathi, a Hindi and an English task, each in its own group and its own 
     assert.match(en, /5 PM/);
 
     // spoken replies stay in the task's language too
-    w.document.querySelector('.lang-group[data-lang="en"] .item .listen').click(); await sleep(20);
+    w.document.querySelector('#groups .item .listen').click(); await sleep(20);
     assert.doesNotMatch($('msg').textContent, /[ऀ-ॿ]/, 'English task read back in English');
-    w.document.querySelector('.lang-group[data-lang="hi"] .item .postpone').click(); await sleep(20);
+    await switchTo('hi');
+    w.document.querySelector('#groups .item .postpone').click(); await sleep(20);
     const hiReply = $('msg').textContent;
     for (const word of MARATHI_ONLY) assert.ok(!hiReply.includes(word), 'Hindi reply has no Marathi: ' + hiReply);
     assert.match(hiReply, /डाल दिया/);
-    w.document.querySelector('.lang-group[data-lang="mr"] .item .postpone').click(); await sleep(20);
+    await switchTo('mr');
+    w.document.querySelector('#groups .item .postpone').click(); await sleep(20);
     assert.match($('msg').textContent, /ढकललं/, 'Marathi reply in Marathi');
     assert.deepEqual(latin($('msg').textContent), []);
+
+    // a finished task stays in its language's list, without any "done" heading
+    w.document.querySelector('#groups .item .done').click(); await sleep(20);
+    assert.equal(w.document.querySelectorAll('#groups .item.done').length, 1);
+    noHeadings();
   } finally { w.close(); }
 });
 

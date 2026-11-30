@@ -1075,37 +1075,25 @@
 
   function sortKey(i) { return (i.date || '9999-99-99') + 'T' + (i.time || '99:99'); }
 
-  // The list is grouped by language: a मराठी section shows only Marathi tasks, a हिन्दी
-  // section only Hindi tasks, an English section only English tasks. The UI's own
-  // language comes first. Each section has its own "done" list.
+  // The list shows only the tasks of the language you chose: Marathi tasks in the
+  // Marathi screen, Hindi in Hindi, English in English. No group headings and no
+  // "done" heading: finished tasks simply follow the open ones, greyed out.
+  // Tasks in other languages are kept and reappear when you switch to that language.
   function render() {
     const t0 = today();
-    const items = S.all();
-    const order = [lang || I.DEFAULT].concat(I.LANGS.filter((l) => l !== (lang || I.DEFAULT)));
+    const ui = lang || I.DEFAULT;
+    const mine = S.all().filter((i) => taskLang(i) === ui);
+    const open = mine.filter((i) => i.status !== 'done').sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+    const done = mine.filter((i) => i.status === 'done').sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).slice(0, 10);
     el.groups.innerHTML = '';
-    order.forEach((gl) => {
-      const mine = items.filter((i) => taskLang(i) === gl);
-      if (!mine.length) return;
-      const open = mine.filter((i) => i.status !== 'done').sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
-      const done = mine.filter((i) => i.status === 'done').sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).slice(0, 10);
-      const sec = node('section', 'lang-group');
-      sec.dataset.lang = gl;
-      sec.setAttribute('lang', gl);
-      sec.append(node('h3', 'group-title', I.t(gl).groupTitle));
-      const ul = node('ul', 'list');
-      open.forEach((i) => ul.append(renderItem(i, t0)));
-      sec.append(ul);
-      if (done.length) {
-        const det = node('details', 'done-wrap');
-        const sum = node('summary');
-        sum.append(iconEl('check', 16), node('span', '', I.t(gl).ui.doneSection));
-        const dl = node('ul', 'list');
-        done.forEach((i) => dl.append(renderItem(i, t0)));
-        det.append(sum, dl);
-        sec.append(det);
-      }
-      el.groups.append(sec);
-    });
+    if (!open.length && !done.length) return;
+    const sec = node('section', 'lang-group');
+    sec.dataset.lang = ui;
+    sec.setAttribute('lang', ui);
+    const ul = node('ul', 'list');
+    open.concat(done).forEach((i) => ul.append(renderItem(i, t0)));
+    sec.append(ul);
+    el.groups.append(sec);
   }
 
 
