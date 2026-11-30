@@ -8,3 +8,6 @@ _archive/
 
 # generated video frames, audio and MP4
 video/build/
+
+.vercel
+.env*
